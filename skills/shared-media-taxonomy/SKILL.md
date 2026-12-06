@@ -12,11 +12,15 @@ name (`/Volumes/LamontSSD/01_Clients/...` vs `/Volumes/TomSSD/01_Clients/...`).
 
 ## Ground rules
 
-1. **Each SSD is marked once** with `bash scripts/init_drive.sh /Volumes/<SSD name>`. This writes
-   a hidden marker file (`.media_taxonomy_root`) and creates any missing top-level folders; it
-   never moves or deletes existing files. After that, every script finds the drive by its
-   marker, whatever the drive is called. If more than one marked drive is mounted, ask which
-   one and pass `MEDIA_ROOT=/Volumes/<name>` before the command.
+1. **Always ask which drive.** Before running any script, list the mounted drives
+   (`ls /Volumes` on macOS) and ask the user which one is their media drive, as
+   multiple-choice options when that's available. Leave out the system disk. Never
+   guess, even if only one external drive is mounted. Ask once per conversation, then
+   reuse the answer. If a task needs two drives (copying to the other editor's SSD), ask
+   for each one separately and say which is which.
+   Pass the answer to every script as `MEDIA_ROOT="/Volumes/<name>"` in front of the
+   command. Quote it, because drive names often contain spaces. Run without
+   `MEDIA_ROOT` in Terminal, the scripts show a numbered list of drives and ask.
    Don't tell the user to rename a drive: renaming breaks links in Resolve projects
    that already point at it.
 2. **Never hand-create project folders.** Always run `scripts/new_project.sh`.
@@ -64,12 +68,13 @@ Scripts run on the machine where the SSD is mounted (via device shell, or have t
 paste into Terminal). They work on macOS and Linux.
 
 ### First-time setup (each editor, once per SSD)
-`bash scripts/init_drive.sh /Volumes/<SSD name>`. It lists anything already sitting at the
+`MEDIA_ROOT="/Volumes/<SSD name>" bash scripts/init_drive.sh`. It creates any missing
+top-level folders and lists anything already sitting at the
 drive's top level; offer to help sort those into the six top-level folders, moving
 nothing without the user's okay.
 
 ### New project
-`bash scripts/new_project.sh 2026-12 "Client Name" "Project Name"` — add `--internal` to put it
+`MEDIA_ROOT="/Volumes/<drive>" bash scripts/new_project.sh 2026-12 "Client Name" "Project Name"` — add `--internal` to put it
 under 02_Projects. Spaces are converted to `-` automatically. Then tell the user to send the
 exact folder name to the other editor, who runs the same command.
 
@@ -79,7 +84,7 @@ checksum comparison of every file. Copy to the **same relative path** on the oth
 Report any mismatches; never declare a copy done before verification passes.
 
 ### Check that both drives match
-1. Each editor runs `bash scripts/structure_manifest.sh > manifest_<initials>.txt` (folders only,
+1. Each editor runs `MEDIA_ROOT="/Volumes/<drive>" bash scripts/structure_manifest.sh > manifest_<initials>.txt` (folders only,
    no file data — tiny, safe to send by message or email).
 2. Run `bash scripts/compare_manifests.sh manifest_LC.txt manifest_TM.txt`.
    It lists folders only on one side and naming-rule violations.

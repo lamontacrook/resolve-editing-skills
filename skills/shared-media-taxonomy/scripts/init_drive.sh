@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# One-time setup: mark an SSD as the media drive and create the top-level folders.
-# Usage: init_drive.sh /Volumes/<YourSSD>
+# One-time setup: create the top-level folders on the chosen media drive.
+# Usage: init_drive.sh            (asks which drive)
+#        MEDIA_ROOT=/Volumes/<SSD> init_drive.sh
 # Existing files are never moved or touched.
 set -euo pipefail
+source "$(dirname "$0")/find_root.sh"
 
-DRIVE="${1%/}"
-[ -d "$DRIVE" ] || { echo "Not found: $DRIVE" >&2; exit 1; }
-
-printf 'media taxonomy root\n' > "$DRIVE/.media_taxonomy_root"
 for d in 00_Admin 01_Clients 02_Projects 03_Assets 04_Archive 99_Inbox; do
-  mkdir -p "$DRIVE/$d"
+  mkdir -p "$ROOT/$d"
 done
+echo "Top-level folders ready on $ROOT."
 
-echo "Marked $DRIVE as the media drive."
-others=$(cd "$DRIVE" && ls -1 | grep -Ev '^(00_Admin|01_Clients|02_Projects|03_Assets|04_Archive|99_Inbox)$' || true)
+others=$(cd "$ROOT" && ls -1 | grep -Ev '^(00_Admin|01_Clients|02_Projects|03_Assets|04_Archive|99_Inbox)$' || true)
 if [ -n "$others" ]; then
   echo "Existing items at the top level (left as they are; sort into the folders above when ready):"
   printf '%s\n' "$others" | sed 's/^/  /'

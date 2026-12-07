@@ -79,6 +79,7 @@ Assign each clip to a scene using the transcript and the visual log together. Ei
 - A-camera: `AppendToTimeline([{mediaPoolItem, startFrame: 0, endFrame: Frames, trackIndex: 1, recordFrame}])`, one clip per call. Multi-channel audio spreads across that many mono tracks (four channels fill A1 to A4).
 - B-camera: add V2 and an audio track after the A-camera's tracks. Append video (`mediaType: 1`, `trackIndex: 2`) and audio (`mediaType: 2`, the new audio track) separately, then `timeline.SetClipsLinked([v, a], True)`. A plain audio-and-video append collides with the A-camera audio.
 - Name the tracks.
+- Level the audio of the clips you just appended with `resolve-level-audio` (pass their audio item ids).
 - Save the layout to `_logs/layout_<scene>.json`.
 
 Mixed frame rates: Resolve plays every clip at real-time speed, so a 24.00 fps clip in a 23.976 timeline stays in sync and occupies `seconds x timeline fps` frames. Convert clip seconds to timeline frames with the timeline rate, and to source frames with the clip's own rate. Do not conform clips in Clip Attributes.
@@ -89,7 +90,7 @@ On the ALL timeline add a Blue marker per quote select (name: first words in Eng
 
 ### 10. Selects timeline
 
-Take all quote selects plus visual moments from non-talking clips. Pad each by 0.5 s, merge ranges closer than 1 s, and for each range append the matching portion of every overlapping clip, stacked by camera as in step 8, back to back. Add one marker per range.
+Take all quote selects plus visual moments from non-talking clips. Pad each by 0.5 s, merge ranges closer than 1 s, and for each range append the matching portion of every overlapping clip, stacked by camera as in step 8, back to back. Add one marker per range. Then level the new clips with `resolve-level-audio`.
 
 ### 11. Subtitles (when asked)
 
@@ -103,7 +104,9 @@ Write an `.srt` in real seconds from the timeline start. Split long passages int
 - Pull a thumbnail sheet of a finished timeline.
 - Sample audio levels on clips with suspiciously few words.
 
-Report: timelines with lengths and contents, what is in the footage, anything left out, known weak spots (inferred speakers, garbled clips, silent audio), and where the files are.
+Offer room tone once (see `resolve-room-tone`) when a timeline cuts between dialogue clips.
+
+Report: timelines with lengths and contents, the audio leveling (target and flagged clips), what is in the footage, anything left out, known weak spots (inferred speakers, garbled clips, silent audio), and where the files are.
 
 ## Delegation
 

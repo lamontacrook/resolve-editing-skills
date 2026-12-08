@@ -16,13 +16,15 @@ recorded on a board.
 - Wovea: `list_boards`, `get_board`, `list_card_kits`, `list_card_schemas`,
   `create_custom_card`, `place_card`, lanes.
 
-**Not run yet**
-- Writing Scene cards. The `scenes` kit appeared on the server later on 2026-12-08
-  (confirmed with `list_card_kits`), but no Scene card has been created by this skill yet.
-- The `images` (media) and `clips` (cliplist) field types.
-- Exporting stills from Resolve to disk and uploading them (`upload_asset`,
-  `request_upload`, `finalize_upload`).
-- `update_custom_card` on a re-run.
+**Run end to end on 2026-12-08** (one scene, "Passers-by ask Chaplin questions")
+- `add_card_kit` with `scenes`; the Scene schema matched the expected fields.
+- Stills: `ExportCurrentFrameAsStill` from the Edit page, temporary LUT for ungraded log
+  clips, downscale, `request_upload` + PUT + `finalize_upload` (11 stills).
+- `create_custom_card` with `images` (media) and `clips` (cliplist, 29 rows, source
+  timecode) and `place_card`.
 
-Run it once after the Scene card ships and correct the "Exporting stills" section with what
-worked.
+**Not run yet**
+- `update_custom_card` on a re-run (appending clip rows without duplicates).
+- The interactive stills step with an editor choosing; in the first run the stills were
+  picked by the agent and offered for swapping afterwards.
+- Boards with Rails chosen by the editor, and more than one scene in a run.

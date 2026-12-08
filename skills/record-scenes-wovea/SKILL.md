@@ -77,6 +77,10 @@ Scenes come from two places. Do both.
 timelines named for a scene. Keep the number of scenes workable (roughly 5 to 15 for a shoot
 day); merge thin ones.
 
+**One card per scene.** A scene the editor describes as a set of moments (twelve passers-by each
+asking a question) is one Scene card: each moment becomes clip rows, with the moment in the
+row's note. Do not make a card per moment.
+
 **The editor's own scenes.** Ask: "Is there a scene you'd like that I haven't suggested?"
 The editor may describe one in plain words. For each:
 
@@ -155,15 +159,28 @@ Kind `scene`, values keyed by field key. Confirm against the server before relyi
 
 ## Exporting stills
 
-Not yet run end to end (see README). Try in this order, at most two attempts each, and report
-which one worked:
+Run once end to end on 2026-12-08 (Resolve Studio 21.2, macOS). What worked:
 
-1. Search the scripting API (`search_scripting_api` for "still", "ExportCurrentFrameAsStill",
-   "GrabStill", "ExportStills") and use what this Resolve version documents.
-2. Move the playhead to the frame and export the current frame as a still to the scratch
-   folder.
-3. On the Color page, grab a still into a gallery album and export the album's stills.
-4. If JPEG export fails, export PNG and convert.
+1. With the scene's timeline current, for each approved frame call
+   `timeline.SetCurrentTimecode(tc)` then `project.ExportCurrentFrameAsStill(path)` with a
+   `.jpg` path in a scratch folder. This works from the Edit page; no page switch is needed.
+2. **Log footage exports flat.** If the visible clip has no grade, set a conversion LUT on its
+   node 1 (`item.GetNodeGraph().SetLUT(1, lut)`), export, then clear it again
+   (`SetLUT(1, "")`). Leave clips that already have a grade alone. Tell the editor which LUT
+   you used.
+3. Check which clip is visible at that frame: an enabled clip on a higher video track covers
+   the one below it.
+4. Downscale to 1920 px on the long edge (`ffmpeg -vf scale=1920:-2 -q:v 3`), and look at a
+   contact sheet of the results before uploading. Drop weak frames and say so.
+5. Upload: `request_upload` (name, `image/jpeg`, exact byte size), PUT the bytes to the
+   returned URL with the `Content-Type` header from a process that has network access (a
+   `run_script_unsafe` script using `urllib` works; the device shell may not reach the storage
+   host), then `finalize_upload`. The `fileId` equals the `uploadId`. `upload_asset` needs the
+   file base64 in the tool call, which is impractical for more than a tiny image.
 
-Downscale to about 1920 px on the long edge before upload. If no method works, say so, record
-the cards without images, and list the stills the editor approved so they can add them by hand.
+Fallbacks if step 1 fails, at most two attempts each: grab a still on the Color page into a
+gallery album and export the album's stills; export PNG and convert. If nothing works, record
+the cards without images and list the approved stills so the editor can add them by hand.
+
+Clean up: remove the scratch folder. Where deleting is not permitted, rename it with a
+`-DELETE` suffix and tell the editor.

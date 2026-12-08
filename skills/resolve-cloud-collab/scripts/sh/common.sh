@@ -6,6 +6,8 @@ wav aif aiff bwf mp3 m4a aac flac \
 exr dpx tif tiff jpg jpeg png psd heic cr2 cr3 nef arw raf \
 drp drt dra xml edl aaf otio fcpxml srt cube"
 
+VIDEO_EXTS="mov mp4 m4v mxf braw r3d ari arx crm mts m2ts avi mkv mpg mpeg cine nev"
+
 DEFAULT_TEMPLATE="01_Docs
 02_Footage
 02_Footage/_Proxies

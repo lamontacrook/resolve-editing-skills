@@ -6,6 +6,7 @@ $script:MediaExts = @('mov','mp4','m4v','mxf','braw','r3d','ari','arx','crm','mt
   'wav','aif','aiff','bwf','mp3','m4a','aac','flac',
   'exr','dpx','tif','tiff','jpg','jpeg','png','psd','heic','cr2','cr3','nef','arw','raf',
   'drp','drt','dra','xml','edl','aaf','otio','fcpxml','srt','cube')
+$script:VideoExts = @('mov','mp4','m4v','mxf','braw','r3d','ari','arx','crm','mts','m2ts','avi','mkv','mpg','mpeg','cine','nev')
 $script:DefaultTemplate = @('01_Docs','02_Footage','02_Footage/_Proxies','03_Audio','04_Graphics','05_Project-Files','06_Exports','07_Deliverables')
 $script:SkipDirs = @('_collab','$RECYCLE.BIN','System Volume Information')
 $script:Utf8 = New-Object System.Text.UTF8Encoding $false
@@ -19,6 +20,16 @@ function Test-Media([string]$Name) {
   $i = $Name.LastIndexOf('.')
   if ($i -lt 0) { return $false }
   return $script:MediaExts -contains $Name.Substring($i + 1).ToLowerInvariant()
+}
+
+function Test-Video([string]$Name) {
+  $i = $Name.LastIndexOf('.')
+  if ($i -lt 0) { return $false }
+  return $script:VideoExts -contains $Name.Substring($i + 1).ToLowerInvariant()
+}
+
+function Format-GB([long]$Bytes) {
+  return ($Bytes / 1000000000).ToString('0.0', [Globalization.CultureInfo]::InvariantCulture) + ' GB'
 }
 
 # Files under $Dir as objects { Size; Rel } with Rel relative to $Dir using "/".

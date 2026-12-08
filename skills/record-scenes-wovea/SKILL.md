@@ -77,9 +77,10 @@ Scenes come from two places. Do both.
 timelines named for a scene. Keep the number of scenes workable (roughly 5 to 15 for a shoot
 day); merge thin ones.
 
-**One card per scene.** A scene the editor describes as a set of moments (twelve passers-by each
-asking a question) is one Scene card: each moment becomes clip rows, with the moment in the
-row's note. Do not make a card per moment.
+**A scene made of several moments.** When the editor's scene is a set of distinct moments
+(twelve passers-by each asking a question), make one Scene card per moment, each with its own
+still, clips and wording, plus one overview card for the set. Say this in the proposal so the
+editor can ask for a single card instead.
 
 **The editor's own scenes.** Ask: "Is there a scene you'd like that I haven't suggested?"
 The editor may describe one in plain words. For each:
@@ -127,6 +128,8 @@ scenes and change stills. Write nothing until they approve.
 3. `list_custom_cards` first. If a Scene card with the same name is already on the board,
    `update_custom_card` it: append new clip rows, skipping rows that match an existing one on
    clip + in + out. Ask before overwriting a summary, since the editor may have edited it.
+   **`update_custom_card` replaces the whole `values` object.** Send every field, not only
+   the one you are changing, or the rest is wiped.
 4. Otherwise `create_custom_card` with all values, then `place_card`. Lay the cards out in
    story order. If the board has Rails, ask which Rail they go in.
 5. Set `status` to `Selected`.

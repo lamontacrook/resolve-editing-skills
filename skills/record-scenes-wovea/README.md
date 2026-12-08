@@ -23,8 +23,12 @@ recorded on a board.
 - `create_custom_card` with `images` (media) and `clips` (cliplist, 29 rows, source
   timecode) and `place_card`.
 
+**Learned the hard way**
+- `update_custom_card` replaces all values; a rename wiped a card until the full values were sent again.
+- The editor wanted one Scene card per question, not one card for the whole set.
+
 **Not run yet**
-- `update_custom_card` on a re-run (appending clip rows without duplicates).
+- Appending clip rows to an existing card on a re-run without duplicates.
 - The interactive stills step with an editor choosing; in the first run the stills were
   picked by the agent and offered for swapping afterwards.
 - Boards with Rails chosen by the editor, and more than one scene in a run.

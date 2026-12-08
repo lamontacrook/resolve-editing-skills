@@ -11,16 +11,17 @@ if (-not $m -or -not $m[0].StartsWith('#COLLAB-MANIFEST')) { throw "Not a projec
 $locs = @($Folders | ForEach-Object { Get-AbsDir $_ })
 $outDir = Join-Path (Join-Path $locs[0] '_collab') 'checks'; [void](New-Item -ItemType Directory -Force -Path $outDir)
 
-$scope = 'media'; $project = ''; $by = ''; $R = @{}; $F = New-Object System.Collections.Generic.List[object]; $mc = @{}
+$scope = 'media'; $project = ''; $by = ''; $tls = ''; $hasT = $false; $R = @{}; $F = New-Object System.Collections.Generic.List[object]; $mc = @{}
 foreach ($l in $m) {
   $p = $l.Split("`t")
   switch -CaseSensitive ($p[0]) {
     '#scope' { $scope = $p[1] }
     '#project' { $project = $p[1] }
     '#by' { $by = $p[1] }
+    '#timelines' { $tls = $p[1]; $hasT = $true }
     'R' { $R[[int]$p[1]] = $p[2] }
     'F' {
-      $F.Add([pscustomobject]@{ Ri = [int]$p[1]; Size = [long]$p[2]; Rel = $p[3] })
+      $F.Add([pscustomobject]@{ Ri = [int]$p[1]; Size = [long]$p[2]; Rel = $p[3]; T = ($p.Count -gt 4 -and $p[4] -eq 'T') })
       $k = $p[3].Substring($p[3].LastIndexOf('/') + 1) + '|' + $p[2]
       if ($mc.ContainsKey($k)) { $mc[$k]++ } else { $mc[$k] = 1 }
     }
@@ -39,7 +40,7 @@ for ($j = 0; $j -lt $locs.Count; $j++) {
 
 $used = @{}; $place = @{}
 $plan = New-Object System.Collections.Generic.List[string]
-$ok = 0; $mis = @(); $miss = @(); $conf = @(); $amb = @()
+$ok = 0; $mis = @(); $miss = @(); $conf = @(); $amb = @(); $missT = @(); $missV = @(); $missO = @(); [long]$bytesV = 0
 function Seg([string]$rel) { $i = $rel.IndexOf('/'); if ($i -lt 0) { return '' } else { return $rel.Substring(0, $i) } }
 foreach ($e in $F) {
   $found = -1
@@ -60,7 +61,14 @@ foreach ($e in $F) {
       break
     }
   }
-  if (-not $done) { $miss += $e.Rel }
+  if (-not $done) {
+    $miss += $e.Rel
+    if ($hasT) {
+      if ($e.T) { $missT += $e.Rel }
+      elseif (Test-Video $e.Rel) { $missV += "$($e.Rel)  ($(Format-GB $e.Size))"; $bytesV += $e.Size }
+      else { $missO += $e.Rel }
+    }
+  }
 }
 $extra = @($all | Where-Object { -not $used.ContainsKey("$($_[0])|$($_[1])") } | ForEach-Object { Join-Rel $locs[$_[0]] $_[1] })
 
@@ -85,9 +93,20 @@ Write-Lines $planPath $plan
 $r = New-Object System.Collections.Generic.List[string]
 $r.Add("Project media check: $project (manifest by $(if ($by) { $by } else { '?' }))"); $r.Add('================================================')
 $r.Add("In place: $ok"); $r.Add("Misplaced, can be moved into place: $($mis.Count)"); $r.Add("Missing (you do not have them): $($miss.Count)")
+if ($hasT) {
+  $r.Add("  of those, on the timeline ($tls), needed: $($missT.Count)")
+  $r.Add("  video NOT on the timeline, ask before requesting: $($missV.Count) ($(Format-GB $bytesV))")
+  $r.Add("  other files not on the timeline: $($missO.Count)")
+}
 $r.Add("Conflicts (not moved): $($conf.Count)"); $r.Add("Ambiguous (same name and size twice in the manifest): $($amb.Count)"); $r.Add("Extra files not in the manifest (left alone): $($extra.Count)")
-$sections = [ordered]@{ 'MISPLACED (moves are in the plan file)' = $mis; 'MISSING' = $miss; 'CONFLICTS' = $conf; 'AMBIGUOUS' = $amb; 'EXTRA' = $extra
-  'SPLIT ACROSS DRIVES BELOW THIS FOLDER (keep each subfolder on one drive, or map deeper folders by hand)' = $splitWarn }
+$sections = [ordered]@{ 'MISPLACED (moves are in the plan file)' = $mis }
+if ($hasT) {
+  $sections['MISSING, ON THE TIMELINE (needed to open the cut: ask the sender for these)'] = $missT
+  $sections['MISSING VIDEO, NOT ON THE TIMELINE (not needed for the cut: ask this person whether they want it before requesting it)'] = $missV
+  $sections['MISSING, OTHER FILES NOT ON THE TIMELINE'] = $missO
+} else { $sections['MISSING'] = $miss }
+$sections['CONFLICTS'] = $conf; $sections['AMBIGUOUS'] = $amb; $sections['EXTRA'] = $extra
+$sections['SPLIT ACROSS DRIVES BELOW THIS FOLDER (keep each subfolder on one drive, or map deeper folders by hand)'] = $splitWarn
 foreach ($t in $sections.Keys) { $items = @($sections[$t]); if ($items.Count) { $r.Add(''); $r.Add($t); foreach ($x in $items) { $r.Add("  $x") } } }
 Write-Lines $reportPath $r
 
@@ -100,6 +119,8 @@ Write-Lines $mapPath $mp
 Write-Host "Report:   $reportPath"
 Write-Host "Mappings: $mapPath"
 Write-Host ("  in place: {0} | misplaced: {1} | missing: {2} | conflicts: {3} | ambiguous: {4} | extra: {5}" -f $ok, $mis.Count, $miss.Count, $conf.Count, $amb.Count, $extra.Count)
+if ($hasT) { Write-Host ("  missing, on the timeline (needed): {0} | missing video not on the timeline (ask first): {1} ({2}) | other: {3}" -f $missT.Count, $missV.Count, (Format-GB $bytesV), $missO.Count) }
+elseif ($miss.Count) { Write-Host '  note: this manifest does not say what is on the timeline, so ask about every missing video.' }
 if ($splitWarn.Count) { Write-Host "  warning: $($splitWarn.Count) subfolder(s) are split across drives; see the report" }
 if ($mis.Count) { Write-Host "Move plan: $planPath"; Write-Host "Nothing has been changed. To move the misplaced files after confirming: Invoke-Plan.ps1 -Plan `"$planPath`"" }
 else { Write-Host 'Nothing to move.' }

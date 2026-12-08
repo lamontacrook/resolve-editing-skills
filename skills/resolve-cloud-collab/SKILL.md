@@ -77,12 +77,21 @@ only one entry per drive.
 ## Part 3: handing off media
 
 **The person sending media:**
-1. Run `make_manifest`, passing every folder that holds the project. It lists file names, sizes
-   and places, never the media itself, and saves `_collab/manifest.tsv`.
-2. Get the media to the other person: ship a drive, or copy it with `copy_verified`, which checks
+1. **Say which timeline(s) you're sharing**, then list what they use. With Resolve Studio, run
+   `scripts/resolve/timeline_media.py` through the Resolve scripting tool (set `timelines` and
+   `out`, e.g. `<project folder>/_collab/timeline-media.txt`). Read its result back: nested
+   timelines aren't expanded, and anything offline for the sender can't be handed off. On the
+   free version there is no scripting: skip this, and tell the receiver the manifest doesn't
+   say what's on the timeline.
+2. Run `make_manifest`, passing every folder that holds the project, plus `--used <that list>`
+   (Windows: `-Used`) when you have it. It lists file names, sizes and places, never the media
+   itself, marks the files that are on the timeline, and saves `_collab/manifest.tsv`. If it
+   warns that some timeline files aren't in those folders, sort that out before sending: the
+   receiver can't get them from this project folder.
+3. Get the media to the other person: ship a drive, or copy it with `copy_verified`, which checks
    every file by checksum. Proxies can also go through Blackmagic Cloud storage (paid per TB;
    ask before suggesting they buy it).
-3. Send the manifest file (by message or email; it's small).
+4. Send the manifest file (by message or email; it's small).
 
 **The person receiving:**
 1. Copy the media into their project folder, keeping the subfolders. `copy_verified` copies and
@@ -91,7 +100,18 @@ only one entry per drive.
    It changes nothing. It reports what's in place, misplaced, missing, ambiguous or extra,
    writes a move plan, and writes the Path Mapping entries for Part 4.
 3. Go through the report with them in plain words.
-   - **Missing:** ask the sender for those files.
+   - **Missing, on the timeline:** the cut won't open fully without these. Ask the sender for them.
+   - **Missing video that is not on the timeline:** always **ask the receiver before doing
+     anything**: "These N videos (X GB) aren't used in <timeline>. Do you want them too, or only
+     what the cut needs?" Show the list (all of it if about 30 or fewer, otherwise a sample and
+     the report's path) with the total size. Request them from the sender only on a clear yes.
+     Don't skip the question because the cut opens without them, and don't request them unasked:
+     they may want the footage to cut with, or may not have the drive space.
+   - **Missing, other files not on the timeline** (audio, stills, project files): mention the
+     count and offer the list; no need to ask one by one.
+   - **Manifest without timeline info** (older manifest, or the sender is on free Resolve): the
+     report has one MISSING list. Ask the receiver about every missing video the same way, and
+     ask the sender which timeline they're sharing.
    - **Misplaced:** show the moves (all of them if about 30 or fewer, otherwise a sample and the
      plan file's path). Moves happen within the same drive only, so they're instant; nothing is
      deleted or overwritten; an undo plan is saved. Before suggesting the moves, check whose
@@ -158,7 +178,8 @@ Explain what fits their situation; don't lecture through all of it.
 | Task | macOS / Linux (`scripts/sh/`) | Windows (`scripts/ps/`) |
 |---|---|---|
 | New project folder | `new_project.sh "<parent>" "<name>" [template.txt]` | `New-Project.ps1 -Parent .. -Name .. [-Template ..]` |
-| Manifest (sender) | `make_manifest.sh [--scope media\|all] [--by XX] <folder> [more...]` | `New-Manifest.ps1 -Folders a,b [-Scope ..] [-By ..]` |
+| What a timeline uses (sender, Studio) | `scripts/resolve/timeline_media.py` in the Resolve scripting tool | same |
+| Manifest (sender) | `make_manifest.sh [--scope media\|all] [--by XX] [--used list.txt] <folder> [more...]` | `New-Manifest.ps1 -Folders a,b [-Scope ..] [-By ..] [-Used list.txt]` |
 | Check media (receiver) | `check_project.sh <manifest.tsv> <folder> [more...]` | `Test-Project.ps1 -Manifest .. -Folders a,b` |
 | Move misplaced files / undo | `apply_plan.sh <plan or undo.tsv> [--yes]` | `Invoke-Plan.ps1 -Plan .. [-Confirmed]` |
 | Copy + checksum verify | `copy_verified.sh <src> <dst>` | `Copy-Verified.ps1 -Source .. -Dest ..` |

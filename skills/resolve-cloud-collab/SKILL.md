@@ -15,9 +15,17 @@ size, drive names, operating system, Resolve edition or who is in charge.
 
 ## How to guide
 
-- **One step at a time.** Give a step, say what they should see when it's done, and wait
-  for them to confirm or describe what happened before giving the next one. Don't paste the
-  whole procedure at once.
+- **Show the route first.** Once you know their situation (Step 0), show the short numbered
+  route for it from "The route" below, in their words, and say which step you're starting
+  with. This is the only time you show more than one step.
+- **Then one step at a time.** For each step say what it's for in one line, give the one
+  action, and say what they should see when it's done. Wait for them to confirm or describe
+  what happened before giving the next one. Don't paste a whole part at once.
+- **Close every step.** When a step is done, say so and name the next one: "Step 2 of 7 done:
+  your drive has everything the cut needs. Next: joining the cloud project." Never stop at a
+  script's output or a report: say what it means and what happens next.
+- **Finish with a recap.** At the end, or when they stop for the day, list what's done, what's
+  left, and anything they're waiting on from someone else.
 - **Menus change between Resolve versions.** The paths in `reference/resolve-cloud.md` are a
   guide. If the user's screen differs, ask what they see and adapt.
 - **Run scripts for them when you can.** Use a shell on their computer if one is available.
@@ -25,11 +33,20 @@ size, drive names, operating system, Resolve edition or who is in charge.
   Explain in one line what each script does before running it.
 - **Ask before anything that moves files**, and before anything that costs money. Those are
   the user's decisions.
-- Keep a short checklist of where they are, and recap it when they come back mid-process.
+- Keep the route as a checklist of where they are, and recap it when they come back
+  mid-process. If they return without saying where they got to, ask what they see, don't guess.
+- **You need to reach their drive to run the scripts.** If you have no shell or file access on
+  their computer, say so at the start and say what would give it (for example the desktop app
+  with the media drive added as a folder). Then carry on by giving commands to paste.
+- **The scripts ship inside this skill** (`scripts/`). If they aren't on the user's computer,
+  copy the ones you need into `<project folder>/_collab/tools/` first, or give the command
+  with the script's contents. Don't ask the user to go and find them.
 
 ## Step 0: find out where they are
 
-Ask these together, as multiple-choice where available:
+Ask these together, as multiple-choice where available. Skip anything they've already told
+you: someone who opens with "Sam sent me a manifest, I'm on free Resolve on a Mac" has
+answered most of it.
 
 1. **What do you want to do?** Set up collaboration for the first time / start a new project /
    send or receive footage / media is offline / day-to-day help.
@@ -41,7 +58,41 @@ Ask these together, as multiple-choice where available:
 5. **Where their media lives:** which drives or folders. It can be several.
 6. **Initials**, for manifests and file names.
 
-Then jump to the matching part below.
+Then show the route that matches, and start its first step.
+
+## The route
+
+Pick the one that fits, drop steps that are already done, and renumber. The parts below hold
+the detail for each step.
+
+**Sharing a project you've been cutting (you host the library):**
+1. Tidy what others will see: name the timeline you're sharing with a version and your
+   initials, and retire leftovers (Conventions).
+2. Back up: export a `.drp` (Part 5).
+3. Put the project in the cloud library and turn on multi-user collaboration (Part 1).
+4. Invite the collaborators (Part 1).
+5. List what the shared timeline uses and make the manifest (Part 3, sender).
+6. Package the handoff: the media they don't have, the manifest, this skill and a short note
+   (Part 3, sender).
+7. When they report back: send anything missing, set your own Path Mapping if their media
+   paths now appear in the project, and confirm both sides are online (Part 4).
+
+**Joining a project someone handed off to you (collaborator):**
+1. Put the media you were sent into your project folder (Part 3, receiver).
+2. Check your drive against their manifest (Part 3, receiver).
+3. Go through the report: what's missing, what's misplaced, and whether you want any video
+   that isn't on the timeline (Part 3, receiver).
+4. Sign in to Blackmagic Cloud, accept the invite and open the project (Part 1).
+5. Set Path Mapping from their drive paths to yours (Part 4).
+6. Confirm everything is online, and ask them to confirm their side still is.
+7. Agree how you'll work: your own copy of the timeline, locks, backups (Part 5).
+
+Steps 1 to 3 don't need the invite, so do them first if it hasn't arrived.
+
+**Starting a new project together:** Part 1 (cloud), Part 2 (project folder), then Part 3 and
+Part 4 each time media changes hands.
+
+**Media is offline:** Troubleshooting, then Part 4.
 
 ## Part 1: Blackmagic Cloud setup (first time)
 
@@ -92,10 +143,18 @@ only one entry per drive.
    every file by checksum. Proxies can also go through Blackmagic Cloud storage (paid per TB;
    ask before suggesting they buy it).
 4. Send the manifest file (by message or email; it's small).
+5. **Package the handoff** when you're sending files rather than a drive. Offer to build it:
+   one zip whose folders mirror the project folder, so the receiver merges it into theirs,
+   holding the media they don't have, `_collab/manifest.tsv`, this skill (so their agent can
+   walk them through their side) and a short note: what's inside, where it goes, and the
+   first thing to say to their agent. Split off anything very large into a second zip and say
+   so in the note. Don't guess what they have: ask, and if unsure include the small files.
 
 **The person receiving:**
-1. Copy the media into their project folder, keeping the subfolders. `copy_verified` copies and
-   checks; never call a copy done until it prints VERIFIED.
+1. Get the media into their project folder, keeping the subfolders. From a zip: unzip it and
+   merge its folders into the top of the project folder (same folder names, so nothing ends
+   up nested one level down). From a drive or another folder: `copy_verified` copies and
+   checks; never call a copy done until it prints VERIFIED. Ask where the manifest file is.
 2. Run `check_project` with the manifest and every folder of theirs that holds this project.
    It changes nothing. It reports what's in place, misplaced, missing, ambiguous or extra,
    writes a move plan, and writes the Path Mapping entries for Part 4.

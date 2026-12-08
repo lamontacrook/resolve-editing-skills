@@ -17,8 +17,8 @@ recorded on a board.
   `create_custom_card`, `place_card`, lanes.
 
 **Not run yet**
-- Anything that needs the Wovea `scenes` kit. On 2026-12-08 the server offered only the
-  Software Architecture kit, so the skill stops at preflight today, by design.
+- Writing Scene cards. The `scenes` kit appeared on the server later on 2026-12-08
+  (confirmed with `list_card_kits`), but no Scene card has been created by this skill yet.
 - The `images` (media) and `clips` (cliplist) field types.
 - Exporting stills from Resolve to disk and uploading them (`upload_asset`,
   `request_upload`, `finalize_upload`).

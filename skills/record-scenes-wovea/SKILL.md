@@ -50,10 +50,6 @@ Stop with a specific message on any failure.
 3. `list_card_kits` returns a kit with id `scenes` that contains kind `scene`. If not, stop
    with: **"This Wovea server doesn't have Scene cards yet."** Do not substitute notes or a
    home-made card type.
-4. Read the Scene card's fields from `add_card_kit` / `list_card_schemas` and use what the
-   server reports. The expected shape is in "Scene card fields" below; the server wins if
-   they differ.
-
 ## Step 2. Find out where things are
 
 Ask in one message, offering the defaults. Skip any question the conversation already answers.
@@ -66,6 +62,11 @@ Ask in one message, offering the defaults. Skip any question the conversation al
 3. **Timecodes:** source timecode (from the camera file, so the clip can be found again) or
    record timecode (where it sits in the timeline). Default: source.
 4. **Stills per scene:** default 4 (a card holds up to 12).
+
+Once the board is known, read the Scene card's real fields: `list_card_schemas` if the board
+already has the kit, otherwise from the result of `add_card_kit` in step 6. Use what the
+server reports. The expected shape is in "Scene card fields" below; the server wins if they
+differ.
 
 ## Step 3. Gather the scenes
 

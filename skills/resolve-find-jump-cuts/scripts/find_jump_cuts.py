@@ -2,8 +2,9 @@
 # For the `run_script` tool (sandboxed Python, `resolve` and `project` pre-injected).
 # Edit SETTINGS, run, read `result`. Needs DaVinci Resolve Studio.
 #
-# A jump cut here is a hard cut the viewer sees (the top clip changes) where the clip before
-# and the clip after come from the same source clip and the source time skips. A skip that
+# This lists hard cuts the viewer sees (the top clip changes) where the clip before and the
+# clip after come from the same source clip and the source time skips. Whether such a cut is
+# a jump cut (same framing, time removed) is decided by eye; see SKILL.md. A skip that
 # sits under a clip on a higher track is listed as `handled`. Cuts between two different
 # clips that may be the same setup are returned as `candidates` for a check by eye; this
 # script cannot see the picture, and it treats every clip on a higher track as covering the
@@ -29,8 +30,8 @@ SETTINGS = {
     "cover_frames": 2,           # a cutaway must reach this many frames either side of the cut
     "ignore_text": "intentional",  # a marker at the cut whose name or note contains this hides the cut
     "marker_color": "Red",       # clear jump cuts, and every cut when no verdicts are given
-    "unsure_color": "Yellow",    # cuts judged "likely" or "check"
-    "verdicts": {},              # {frame offset: "clear" | "likely" | "check" | "ok"} from the check by eye;
+    "unsure_color": "Yellow",    # cuts judged "check"
+    "verdicts": {},              # {frame offset: "clear" | "check" | "ok"} from the check by eye;
                                  # "ok" (reads as a new shot) is not marked
     "candidates": True,          # also list different-clip cuts that may be the same setup
 }

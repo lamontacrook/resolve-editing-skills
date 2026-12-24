@@ -5,30 +5,41 @@ description: "Use when asked to find, list, check for or fix jump cuts on a DaVi
 
 # Find jump cuts in DaVinci Resolve
 
-Scan the current timeline for jump cuts, show each one as a pair of stills (the last frame
-before the cut, the first frame after), mark them, and suggest a fix. Finding and marking is
-the default. Fixing happens only when the user asks, one cut at a time, on a copy.
+Scan the current timeline for jump cuts, show each one as stills, mark them, and suggest a
+cutaway or other fix. Finding and marking is the default. Fixing happens only when the user
+asks, after they have seen the fix as stills and chosen it.
 
-A jump cut here is a hard cut the viewer sees where the two shots show the same subject from
-nearly the same angle, so the picture appears to jump.
+## What counts as a jump cut
+
+A visible cut **inside one shot**: the framing stays the same and a piece of time is removed,
+so the subject snaps from one pose to another. A locked-off interview with a few seconds
+taken out is the usual case.
+
+Not a jump cut, even when both sides come from the same source clip:
+
+- the camera has moved to a clearly different framing (common in handheld takes),
+- a whip pan or other move that hides the cut,
+- a cut that sits under a cutaway, or has a dissolve or fade.
 
 ## What you need
 
 - DaVinci Resolve **Studio**, reachable through its scripting tools (`run_script`,
   `get_thumbnails`, `get_image`).
 - `scripts/find_jump_cuts.py`: paste it into `run_script` with `SETTINGS` filled in.
-- A way to send images in chat, for the stills. Without one, describe the two frames in words.
+- A way to send images in chat, for the stills. Without one, describe the frames in words.
 
 ## Ground rules
 
 - Report and mark only. Never change the edit unless the user asks for a fix.
+- **Stills before the timeline.** Show a fix as stills and wait for the user to choose it.
+  "Use option C1" after seeing stills is a yes. Liking a picture's layout is not.
 - The only thing "mark" changes is timeline markers, and only the ones this skill added
   (they carry `jumpcut|` in their custom data). Leave every other marker alone.
-- Build fixes on a duplicate of the timeline. To retire a duplicate, rename it with a
-  `-DELETE` suffix.
+- Build fixes on a duplicate of the timeline unless the user is already working on a copy.
+  To retire a duplicate, rename it with a `-DELETE` suffix.
 - Save the project after marking or fixing.
-- You judge from two still frames. A cut can look fine in stills and jump in playback, or the
-  reverse. Say so, and tell the user to play each one.
+- You judge from still frames. A cut can look fine in stills and jump in playback, or the
+  reverse. Say so, and tell the user where to play each one.
 
 ## Steps
 
@@ -37,14 +48,12 @@ nearly the same angle, so the picture appears to jump.
 Confirm the open project and timeline. Run the script with `"mode": "report"`. It returns:
 
 - `jump_cuts`: visible cuts where the clip before and the clip after come from the **same
-  source clip** and the source time skips. `kind` is `jump`, `glitch` (a forward skip shorter
-  than a second) or `backward`. Each has `last_frame` and `first_frame`, as frame offsets from
-  the timeline start.
+  source clip** and the source time skips. Each has `last_frame` and `first_frame`, as frame
+  offsets from the timeline start, and the size of the skip.
 - `handled`: same-source skips the viewer does not see, because a clip on a higher track sits
   over the cut, or the cut has a fade. Report the count; these are done.
 - `candidates`: visible cuts between two **different** clips that share a folder and a
-  camera prefix, so they may be the same setup. This list is long and mostly ordinary b-roll
-  cuts. Use it only for the optional pass in step 3.
+  camera prefix. This list is long and mostly ordinary b-roll cuts. Use it only for step 3.
 - `counts`: how many visible cuts were looked at.
 
 The script works out what the viewer sees: at each cut it compares the clip on the highest
@@ -54,81 +63,126 @@ frame, and it cannot read opacity or picture-in-picture. Say so if the timeline 
 
 ### 2. Look at every hit
 
-A same-source skip is not always a jump cut. In a handheld take the camera may have moved to a
-new framing, and the cut then reads as a new shot. So look before you report.
+The script only knows the source time skipped. Whether it is a jump cut is a judgement about
+the picture, so look before you report. On the first real run, 14 hits came back and 3 were
+jump cuts; most of the rest were handheld takes where the camera had moved.
 
 For each entry in `jump_cuts`, call `get_thumbnails` with `source: "timeline"`,
 `start: last_frame`, `end: first_frame`, `count: 2`. Give each cut a verdict:
 
-| Verdict | When |
-|---|---|
-| `clear` | Same framing, same subject. A locked-off interview is the usual case. |
-| `likely` | Same subject and angle, with a small change of size or position. |
-| `check` | You can't tell from stills, for example the subject changes side in a moving shot. |
-| `ok` | The framing clearly changes, or the cut is a whip pan. It reads as a new shot. |
+| Verdict | When | Marked |
+|---|---|---|
+| `clear` | Same framing, same subject, the subject changes pose. This is a jump cut. | Red |
+| `check` | The framing is close but you can't tell from stills whether it reads as a jump. | Yellow |
+| `ok` | The framing clearly changes, or a camera move hides the cut. | No |
 
-On a long timeline this step can go to a cheaper worker agent: give it the list of frame
-pairs and the verdict table, and have it return one verdict and a few words per cut. Workers
-only read frames. They do not run scripts or change the project.
+Be strict. When the subject is the same but the framing has shifted or the two moments are
+minutes apart, that is `ok`, or `check` at most. Padding the list with cuts that look fine
+makes the report less useful.
+
+On a long timeline this step can go to a cheaper worker agent: give it the frame pairs and
+the verdict table, and have it return one verdict and a few words per cut. Workers only read
+frames. They do not run scripts or change the project.
 
 ### 3. Different clips, same setup (optional)
 
 Ask before doing this on a long timeline, because `candidates` can run to dozens of cuts and
-most are fine. If the user wants it, check each candidate the same way as step 2 and keep only
-`clear` and `likely`. Two takes of one interview cut together is the case this catches.
+most are fine. If the user wants it, check each candidate the same way as step 2. Two takes
+of one interview cut together is the case this catches.
 
-### 4. Show the stills
+### 4. Show the jump cuts
 
-Build one image with a row per cut: time, verdict, a few words, then the two frames side by
-side. Put `clear`, `likely` and `check` on the sheet. Send it in chat. Offer a second sheet of
-the `ok` cuts so the user can overrule you. Offer a full-size pair (`get_image`) for any cut
-the user asks about.
+One picture of the `clear` cuts, one row per cut: the time, a few words on the shot, how much
+time was removed, then the last frame before the cut beside the first frame after, large
+enough to compare. Label the two frames in words ("last frame before", "first frame after").
+Mention the `check` and `ok` cuts in a line of text, and offer their stills if the user wants
+to overrule you.
+
+Send the picture with the message that talks about it. If a later message refers to a
+picture, send it again. A file name pointing back up the conversation is not enough.
 
 ### 5. Mark
 
 Run the script with `"mode": "mark"` and your verdicts in `"verdicts"`
-(`{frame: "clear" | "likely" | "check" | "ok"}`). It adds a red marker on `clear` cuts and a
-yellow one on `likely` and `check`, and none on `ok`. The note holds the clips and the size of
-the skip. Running it again replaces its own markers. `"mode": "clear"` removes them.
+(`{frame: "clear" | "check" | "ok"}`). It adds a red marker on `clear`, a yellow one on
+`check`, and none on `ok`. The note holds the clips and the size of the skip. Running it again
+replaces its own markers. `"mode": "clear"` removes them.
 
 If the user says a cut is meant to jump, add a marker at that frame with the word
 `intentional` in its name or note. The script skips those cuts from then on.
 
 ### 6. Report
 
-A short table: time, what is in the shot, verdict, how much source time is skipped, and a
-suggested fix. Then the counts: how many visible cuts were checked, how many skips are already
-covered, how many candidates were not checked. End with what you could not judge.
+A short table of the jump cuts: time, what is in the shot, how much time was removed. Then
+the counts: visible cuts checked, skips already covered, same-clip cuts judged fine, and
+candidates not checked. End with what you could not judge.
 
-## Suggesting and making a fix
+## Suggesting a fix
 
-Do this only when the user asks about a cut. Show the options as stills first, and build
-nothing until they choose.
+Do this when the user asks how to fix or cover a cut. Suggest first, with stills. Build
+nothing yet.
 
-| Fix | When it fits | What to show |
-|---|---|---|
-| Cutaway | There is other footage from the same scene. Look for it on the timeline around the cut and in the `_logs/` visual log beside the footage. | A three-frame strip: before, the candidate cutaway, after. Offer two or three candidates when there are any. |
-| Punch-in | The source has resolution to spare over the timeline. Scale one side 115 to 130 percent so it reads as a new shot. | The other side's frame beside this side's frame cropped to the proposed scale (`get_image` with `roi_*`). |
-| Smooth Cut or short dissolve | A locked-off talking head and a small skip. | The pair only. A still cannot preview it. |
-| Dip to black | A deliberate break in time. | The pair only. |
-| Leave it | The jump is a choice. | Nothing. Add the `intentional` marker. |
+### Find options
 
-To build the chosen fix:
+For a cutaway, look for footage from the same scene or about what is being said at the cut:
 
-1. Duplicate the timeline and work on the copy.
-2. Cutaway: append the video only (`mediaType: 1`) on the track above, a few frames either
-   side of the cut, so the sound underneath is untouched. Copy the grade from a neighbouring
-   shot of the same setup. Match the scale of other clips from that camera.
-3. Punch-in: set `ZoomX` and `ZoomY` on one side. Check the result with `get_image`.
-4. Pull a thumbnail strip across the fixed cut and show it.
-5. Run the script again in report mode. The cut should have moved from `jump_cuts` to
-   `handled`. Run mark mode so the marker goes.
-6. Save. Tell the user to play it.
+- Read the transcript around the cut, so an interview cutaway shows what the speaker names.
+- Read the `_logs/` visual log beside the footage for clips from the same shoot, and their
+  strong moments.
+- Look at what is already on the timeline near the cut. If a cutaway starts a few seconds
+  later, starting it at the cut may be the simplest fix.
+- Prefer clips the timeline does not already use.
+
+Pull one frame of each option with `get_thumbnails` (`source: "media_pool_clip"`). These are
+ungraded and uncropped, so crop them to the timeline's shape and say they are previews.
+
+Other fixes, when no cutaway fits:
+
+| Fix | When it fits |
+|---|---|
+| Punch-in | The source has resolution to spare. Scale one side 115 to 130 percent so it reads as a new shot. Preview with `get_image` and `roi_*`. |
+| Smooth Cut or short dissolve | A locked-off talking head and a small skip. A still cannot preview it. |
+| Dip to black | A deliberate break in time. |
+| Leave it | The jump is a choice. Add the `intentional` marker. |
+
+### Show them: one picture per cut
+
+Lay the picture out as rows that each read left to right, the way the film plays:
+
+1. **How it plays now**: the frame before the cut, an arrow, the frame after. One line under
+   the title says what is wrong ("the same shot with 6 seconds missing").
+2. **One row per option**: the frame before, an arrow, the cutaway frame labelled "NEW" with
+   a few words, an arrow, the frame after. One line says why this option fits. Say which
+   option you would pick.
+
+Do not put several options side by side in one row between the before and after frames. It
+reads as a sequence and it is not one.
+
+Name each option (A1, A2, B1) so the user can answer in a word. Then stop and wait.
+
+## Building the chosen fix
+
+1. Work on a copy of the timeline.
+2. Cutaway: append the video only (`mediaType: 1`), on the lowest track that is free above
+   **everything** playing at that point. The shot with the jump may itself be on V2 or V3.
+   Leave the sound underneath untouched.
+3. Length: about a second before the cut to a second or two after. For an interview, start
+   it on the phrase it illustrates. If another cutaway begins within a few seconds, run this
+   one up to it instead of flashing back to the first shot, and tell the user you did.
+4. Match a neighbouring clip from the same camera and day: copy its `ZoomX` and `ZoomY`, copy
+   its grade (`CopyGrades`), and set the same look on any second node layer.
+5. Check a frame before, inside and after the cutaway with `get_thumbnails`.
+6. Remove this skill's marker for that cut (or run the script again in mark mode; the cut
+   moves from `jump_cuts` to `handled`).
+7. Save. Tell the user where to start playing, in words. They can play it; a grid of sample
+   frames explains it worse than "bench, then hands centering clay for six seconds, then your
+   next shot".
 
 ## What to tell the user
 
 - What was scanned: the timeline, which tracks, how many visible cuts.
-- The jump cuts, with stills, and the cuts you judged fine.
-- What was already covered.
+- The jump cuts, with stills.
+- What was already covered, and what you judged fine.
+- For each fix: what was added, where, what sits under it, and what to check by playing.
 - The limits: verdicts come from stills, layers are assumed to cover the whole frame, and the
   different-clip pass was or was not run.
